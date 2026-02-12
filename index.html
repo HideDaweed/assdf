@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Will You Be My Valentine?</title>
+
+<style>
+  :root{
+    --text: rgba(255,255,255,0.95);
+    --muted: rgba(255,255,255,0.78);
+    --card: rgba(0,0,0,0.22);
+    --border: rgba(255,255,255,0.18);
+    --shadow: 0 18px 60px rgba(0,0,0,0.35);
+  }
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    color:var(--text);
+    overflow:hidden;
+
+    /* Red Valentine background */
+    background:
+      radial-gradient(1200px 700px at 20% 15%, rgba(255,255,255,0.08), transparent 60%),
+      radial-gradient(900px 600px at 80% 70%, rgba(255,180,200,0.15), transparent 55%),
+      linear-gradient(145deg, #7f0000, #b3002d, #ff003c);
+  }
+
+  .card{
+    width:min(680px, 95vw);
+    background:var(--card);
+    border:1px solid var(--border);
+    backdrop-filter: blur(12px);
+    padding:30px;
+    border-radius:22px;
+    text-align:center;
+    box-shadow: var(--shadow);
+    position:relative;
+    z-index:2; /* keep card above background */
+  }
+
+  h1{
+    margin:0 0 10px;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing:-0.02em;
+  }
+  p{
+    margin:0 0 18px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  .btnRow{
+    display:flex;
+    gap:12px;
+    justify-content:center;
+    align-items:center;
+    flex-wrap:wrap;
+    margin-top:10px;
+  }
+
+  button{
+    border:none;
+    padding:12px 18px;
+    border-radius:16px;
+    font-size:16px;
+    cursor:pointer;
+    min-width:160px;
+    transition: transform .15s ease, filter .15s ease;
+    user-select:none;
+    touch-action: manipulation;
+  }
+
+  #yesBtn{
+    background:#22c55e;
+    color:#041f0f;
+    font-weight:900;
+    box-shadow: 0 12px 26px rgba(34,197,94,0.20);
+  }
+  #yesBtn:hover{ transform: translateY(-1px) scale(1.01); filter:brightness(1.02); }
+
+  /* "No" is now global and moves around the screen */
+  #noBtn{
+    position: fixed;
+    left: 70vw;
+    top: 55vh;
+    transform: translate(-50%,-50%);
+    background: rgba(255,255,255,0.18);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.28);
+    z-index: 9999;
+
+    /* smooth travel */
+    transition: left 140ms ease-out, top 140ms ease-out, transform 140ms ease-out;
+    will-change: left, top, transform;
+  }
+
+  .hint{
+    margin-top:14px;
+    font-size:13px;
+    color: rgba(255,255,255,0.8);
+    min-height: 18px;
+  }
+  .success{
+    display:none;
+    margin-top:18px;
+    padding:14px;
+    border-radius:16px;
+    background:rgba(34,197,94,0.18);
+    border:1px solid rgba(34,197,94,0.35);
+  }
+
+  /* Modal */
+  .overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.72);
+    display:none;
+    place-items:center;
+    z-index:10000;
+    padding:16px;
+  }
+  .modal{
+    width:min(920px, 95vw);
+    background: rgba(20,0,12,0.96);
+    border-radius:18px;
+    border:1px solid rgba(255,255,255,0.18);
+    overflow:hidden;
+    box-shadow: var(--shadow);
+  }
+  .modalHeader{
+    padding:14px 18px;
+    border-bottom:1px solid rgba(255,255,255,0.16);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+  }
+  .modalHeader strong{
+    font-size:14px;
+    letter-spacing:0.02em;
+  }
+  .xbtn{
+    background:transparent;
+    color: rgba(255,255,255,0.85);
+    border:1px solid rgba(255,255,255,0.18);
+    border-radius:12px;
+    padding:6px 10px;
+    min-width:auto;
+  }
+
+  .tcBox{
+    height: 360px;
+    overflow:auto;
+    padding:16px 18px;
+    font-size:14px;
+    line-height:1.62;
+    color: rgba(255,255,255,0.84);
+
+    /* hide scrollbar but keep scrolling */
+    scrollbar-width: none;          /* Firefox */
+    -ms-overflow-style: none;       /* IE/Edge legacy */
+  }
+  .tcBox::-webkit-scrollbar{ width:0; height:0; }  /* Chrome/Safari */
+
+  .modalFooter{
+    padding:14px 18px;
+    border-top:1px solid rgba(255,255,255,0.16);
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+  }
+  .primary{
+    background:#22c55e;
+    color:#041f0f;
+    font-weight:900;
+  }
+  .primary:disabled{
+    opacity:0.45;
+    cursor:not-allowed;
+    filter: grayscale(1);
+  }
+</style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Will you be my Valentine? 💘</h1>
+    <p id="subtitle">Choose <b>Yes</b> or <b>No</b>. (One of them is… slippery.)</p>
+
+    <div class="btnRow">
+      <button id="yesBtn">Yes 💚</button>
+      <!-- No button exists outside the row visually (it floats around the screen) -->
+    </div>
+
+    <div class="hint" id="hint"></div>
+    <div class="success" id="success">🎉 Correct answer detected. Unlimited hugs unlocked.</div>
+  </div>
+
+  <!-- Floating NO button -->
+  <button id="noBtn">No 😐</button>
+
+  <!-- Terms modal -->
+  <div class="overlay" id="overlay" aria-modal="true" role="dialog">
+    <div class="modal">
+      <div class="modalHeader">
+        <strong>Valentine Terms & Conditions (Absurdly Long)</strong>
+        <button class="xbtn" id="closeX" aria-label="Close">✕</button>
+      </div>
+      <div class="tcBox" id="tcBox"></div>
+      <div class="modalFooter">
+        <button class="primary" id="agreeBtn" disabled>I Agree (I definitely read it)</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const noBtn   = document.getElementById("noBtn");
+  const yesBtn  = document.getElementById("yesBtn");
+  const hint    = document.getElementById("hint");
+  const success = document.getElementById("success");
+
+  const overlay = document.getElementById("overlay");
+  const tcBox   = document.getElementById("tcBox");
+  const agreeBtn= document.getElementById("agreeBtn");
+  const closeX  = document.getElementById("closeX");
+
+  // -----------------------------
+  // "No" runs around the whole screen
+  // -----------------------------
+  let lastMoveAt = 0;
+  let escapes = 0;
+
+  // Tuning knobs:
+  const DETECT_RADIUS = 90;    // how close the cursor must get before it runs (bigger = runs more)
+  const COOLDOWN_MS   = 140;   // how often it can move (bigger = slower / more fair)
+  const MIN_JUMP      = 260;   // minimum jump distance (bigger = more dramatic)
+  const EDGE_PADDING  = 18;    // keep it on-screen
+
+  const taunts = [
+    "Nope 🙂",
+    "Nice try.",
+    "Absolutely not.",
+    "You almost had it.",
+    "Skill issue.",
+    "This button has places to be.",
+    "Try again 😭",
+    "Still no."
+  ];
+
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  function getBtnCenter(){
+    const r = noBtn.getBoundingClientRect();
+    return { x: r.left + r.width/2, y: r.top + r.height/2, w: r.width, h: r.height };
+  }
+
+  function moveNoRandomFarFrom(cx, cy){
+    const { w, h } = getBtnCenter();
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const minX = EDGE_PADDING + w/2;
+    const maxX = vw - EDGE_PADDING - w/2;
+    const minY = EDGE_PADDING + h/2;
+    const maxY = vh - EDGE_PADDING - h/2;
+
+    // pick several candidates and choose one far from cursor for drama
+    let best = null;
+    const tries = 14;
+    for(let i=0;i<tries;i++){
+      const x = minX + Math.random() * (maxX - minX);
+      const y = minY + Math.random() * (maxY - minY);
+      const dx = x - cx;
+      const dy = y - cy;
+      const d = Math.hypot(dx, dy);
+
+      // prefer distance + randomness
+      const score = d + Math.random() * 120;
+      if(!best || score > best.score){
+        best = { x, y, d, score };
+      }
+    }
+
+    // If it somehow didn't jump far enough, push it to the opposite side
+    if(best && best.d < MIN_JUMP){
+      best.x = clamp((cx < vw/2) ? maxX : minX, minX, maxX);
+      best.y = clamp((cy < vh/2) ? maxY : minY, minY, maxY);
+    }
+
+    noBtn.style.left = best.x + "px";
+    noBtn.style.top  = best.y + "px";
+    noBtn.style.transform = "translate(-50%,-50%)";
+  }
+
+  function maybeRun(e){
+    const now = performance.now();
+    if(now - lastMoveAt < COOLDOWN_MS) return;
+
+    const c = getBtnCenter();
+    const dx = e.clientX - c.x;
+    const dy = e.clientY - c.y;
+    const dist = Math.hypot(dx, dy);
+
+    // ONLY run if you're actually close to the button
+    if(dist > DETECT_RADIUS) return;
+
+    lastMoveAt = now;
+    escapes++;
+
+    hint.textContent = taunts[escapes % taunts.length];
+
+    // dramatic random jump
+    moveNoRandomFarFrom(e.clientX, e.clientY);
+  }
+
+  // Track globally so it can run anywhere on screen
+  window.addEventListener("mousemove", maybeRun, { passive:true });
+
+  // Touch: if they try to tap near it, it runs
+  window.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    maybeRun({ clientX: t.clientX, clientY: t.clientY });
+  }, { passive:true });
+
+  // Extra: if cursor actually enters the button area, force an immediate run
+  noBtn.addEventListener("mouseenter", (e) => {
+    // no cooldown on direct hover – still smooth but immediate
+    lastMoveAt = 0;
+    maybeRun(e);
+  });
+
+  // Keep button on-screen if window resizes
+  window.addEventListener("resize", () => {
+    const c = getBtnCenter();
+    moveNoRandomFarFrom(c.x, c.y);
+  });
+
+  // Initial placement
+  window.addEventListener("load", () => {
+    moveNoRandomFarFrom(window.innerWidth * 0.35, window.innerHeight * 0.55);
+  });
+
+  // If she somehow clicks NO → open Terms
+  noBtn.addEventListener("click", () => {
+    openModal();
+  });
+
+  // YES
+  yesBtn.addEventListener("click", () => {
+    success.style.display = "block";
+    hint.textContent = "";
+  });
+
+  // -----------------------------
+  // Absurdly long Terms (no visible scrollbar)
+  // -----------------------------
+  function openModal(){
+    overlay.style.display = "grid";
+    agreeBtn.disabled = true;
+    tcBox.innerHTML = "";
+
+    const CLAUSES = 6500; // long but still okay performance
+
+    const intro = document.createElement("p");
+    intro.innerHTML =
+      "<b>Congratulations.</b> You clicked “No”. This triggered the Emergency Romance Compliance Protocol™.<br>" +
+      "To proceed with “No”, you must read every clause below and scroll to the bottom.";
+    tcBox.appendChild(intro);
+
+    for(let i=1; i<=CLAUSES; i++){
+      const p = document.createElement("p");
+      p.textContent =
+        `Clause ${i}: By attempting to select “No”, user acknowledges that they are joking, ` +
+        `that the creator is irresistibly cute, and that all Valentine-related obligations ` +
+        `including hugs, date nights, and affectionate behaviour are binding under the Court of Love™.`;
+      tcBox.appendChild(p);
+    }
+
+    const end = document.createElement("p");
+    end.innerHTML = "<b>End of Terms.</b> If you reached this, you deserve a trophy. 🏆";
+    tcBox.appendChild(end);
+
+    tcBox.scrollTop = 0;
+  }
+
+  function closeModal(){
+    overlay.style.display = "none";
+  }
+
+  closeX.addEventListener("click", closeModal);
+  overlay.addEventListener("click", (e) => { if(e.target === overlay) closeModal(); });
+
+  tcBox.addEventListener("scroll", () => {
+    const nearBottom = tcBox.scrollTop + tcBox.clientHeight >= tcBox.scrollHeight - 6;
+    agreeBtn.disabled = !nearBottom;
+  });
+
+  agreeBtn.addEventListener("click", () => {
+    closeModal();
+    hint.textContent = "Your ‘No’ request has been received and will be processed in 3–5 business years.";
+  });
+</script>
+</body>
+</html>
